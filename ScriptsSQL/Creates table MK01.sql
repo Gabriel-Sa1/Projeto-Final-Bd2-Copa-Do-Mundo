@@ -67,9 +67,9 @@ CREATE TABLE tb_estadio (
 
 CREATE TABLE tb_selecao (
     idt_selecao   BIGSERIAL PRIMARY KEY,
-    idt_pais      BIGINT NOT NULL UNIQUE REFERENCES tb_pais(idt_pais),
+    idt_pais      BIGINT NOT NULL REFERENCES tb_pais(idt_pais),
     nme_tecnico   VARCHAR(120) NOT NULL,
-    nme_federacao VARCHAR(150) NOT NULL UNIQUE,
+    nme_federacao VARCHAR(150) NOT NULL,
     num_cortes    INTEGER NOT NULL DEFAULT 0 CHECK (num_cortes >= 0)
 );
 
