@@ -45,9 +45,10 @@ INNER JOIN tb_convocacao cv
 WHERE d.idt_jogador = 100  -- troque por um idt_jogador que exista
 GROUP BY cv.idt_selecao;
 
-
 --Medição C
 EXPLAIN (ANALYZE, BUFFERS)
-SELECT COUNT(*), SUM(vlr_bilheteria)
-FROM tb_partida
-WHERE idt_estadio = 5;
+SELECT SUM(num_gols_pro) AS gols
+FROM tb_desempenho_jogador_partida
+WHERE num_gols_pro > 0
+  AND idt_partida BETWEEN 1 AND 10;
+
