@@ -13,11 +13,10 @@ CREATE INDEX idx_desempenho_partida
 CREATE INDEX idx_convocacao_jogador_copa
     ON tb_convocacao (idt_jogador, idt_copa) INCLUDE (idt_selecao);
 
--- Índice 3: Hash (JOIN por igualdade partida -> estádio)
---Serve ao JOIN por igualdade da Consulta 2 (bilheteria por estádio).
---Hash só suporta =, e é justamente o caso aqui.
-CREATE INDEX idx_partida_estadio_hash
-    ON tb_partida USING HASH (idt_estadio);
+-- Índice 3 (novo): B-Tree parcial, só jogadores que marcaram gol
+CREATE INDEX idx_desempenho_gols
+    ON tb_desempenho_jogador_partida (idt_partida)
+    WHERE num_gols_pro > 0;
 
 --Para refazer a medição "antes":
 --DROP INDEX idx_desempenho_partida;
