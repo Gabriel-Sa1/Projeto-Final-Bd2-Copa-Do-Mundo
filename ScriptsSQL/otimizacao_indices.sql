@@ -36,14 +36,10 @@ GROUP BY pt.idt_copa;
 
 --Medição B
 EXPLAIN (ANALYZE, BUFFERS)
-SELECT cv.idt_selecao, SUM(d.num_gols_pro) AS gols
-FROM tb_desempenho_jogador_partida d
-INNER JOIN tb_partida pt ON d.idt_partida = pt.idt_partida
-INNER JOIN tb_convocacao cv
-    ON cv.idt_jogador = d.idt_jogador
-   AND cv.idt_copa = pt.idt_copa
-WHERE d.idt_jogador = 100  -- troque por um idt_jogador que exista
-GROUP BY cv.idt_selecao;
+SELECT idt_selecao
+FROM tb_convocacao
+WHERE idt_jogador = 100
+  AND idt_copa = 1;
 
 --Medição C
 EXPLAIN (ANALYZE, BUFFERS)
