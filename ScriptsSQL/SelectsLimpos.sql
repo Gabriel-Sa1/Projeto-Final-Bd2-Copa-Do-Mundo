@@ -1,6 +1,6 @@
 --SELECT 01:
---Mostra as selecoes que fizeram mais de 10 gols na copa, é agrupado por ano da copa, a seleacao e o pais
---Então mesmo que a França 2022 e 2026 fizeram mais d e10 gols, vai aparecer duas diferentes por o idt_selecao é diferente
+--Mostra um top10 de selecoes que mais fizeram gols em todas as copas, é agrupado por ano da copa, a seleacao e o pais
+--Então mesmo que a França 2022 e 2026 fizeram mais de 10 gols, vai aparecer duas diferentes por o idt_selecao é diferente
 SELECT 
     co.num_ano AS ano_copa,
     p.nme_pais AS selecao,
@@ -18,9 +18,9 @@ INNER JOIN tb_selecao s ON cv.idt_selecao = s.idt_selecao
 INNER JOIN tb_pais p ON s.idt_pais = p.idt_pais 
 INNER JOIN tb_copa co ON pt.idt_copa = co.idt_copa 
 GROUP BY co.num_ano, s.idt_selecao, p.nme_pais 
-HAVING SUM(d.num_gols_pro) > 10 
-ORDER BY co.num_ano, total_gols DESC, total_assistencias DESC;
-
+HAVING SUM(d.num_gols_pro) > 0
+ORDER BY co.num_ano, total_gols DESC, total_assistencias DESC
+LIMIT 10;
 
 
 
@@ -398,7 +398,8 @@ SELECT
     pl.gols_mandante + pl.gols_visitante AS total_gols_jogo, 
     RANK() OVER (
         PARTITION BY co.num_ano, f.idt_fase 
-        ORDER BY pl.gols_mandante + pl.gols_visitante DESC 
+        ORDER BY pl.gols_mandante + pl.gols_visitante DESC,
+		pt.dta_partida
     ) AS ranking_gols_na_fase 
 FROM cte_placar pl 
 INNER JOIN tb_partida pt ON pl.idt_partida = pt.idt_partida 
