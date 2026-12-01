@@ -1,67 +1,50 @@
--- ============================================================================
--- ARQUIVO: 03_otimizacao_indices.sql
--- DESCRIÇÃO: Criação de 3 índices não primários para otimização das consultas DQL
--- ============================================================================
+--- 03_otimizacao_indices.sql
 
--- ----------------------------------------------------------------------------
--- ÍNDICE 1: B-Tree Composto na tabela fato (tb_desempenho_jogador_partida)
--- Justificativa: A tabela tb_desempenho_jogador_partida é a mais volumosa do
--- sistema. Como sua chave primária é (idt_jogador, idt_partida), buscas que
--- filtram ou agrupam por partida (idt_partida) ou por indicadores de rendimento
--- (num_gols_pro, num_faltas_cometidas) forçam um Sequential Scan. O índice B-Tree
--- acelera tanto os JOINs por partida quanto as ordenações e filtros de faixa.
--- ----------------------------------------------------------------------------
-CREATE INDEX idx_desempenho_partida_gols 
-ON tb_desempenho_jogador_partida USING BTREE (idt_partida, num_gols_pro DESC, num_faltas_cometidas DESC);
+-- Índice 1: B-Tree (JOIN por partida em quase todas as consultas)
+-- Quase todas as consultas ligam d.idt_partida = pt.idt_partida
+-- A PK da tabela é (idt_jogador, idt_partida), que começa por idt_jogador e não ajuda numa busca só por partida.
+CREATE INDEX idx_desempenho_partida
+    ON tb_desempenho_jogador_partida (idt_partida);
 
--- ----------------------------------------------------------------------------
--- ÍNDICE 2: Hash na chave estrangeira de país do jogador (tb_jogador)
--- Justificativa: Quase todas as consultas analíticas cruzam tb_jogador com
--- tb_pais e tb_selecao por igualdade estrita (j.idt_pais = p.idt_pais).
--- O índice HASH no PostgreSQL é otimizado especificamente para operadores de
--- igualdade (=), ocupando menos espaço em disco que uma B-Tree e oferecendo
--- lookup em tempo constante O(1) para joins de igualdade.
--- ----------------------------------------------------------------------------
-CREATE INDEX idx_jogador_idt_pais 
-ON tb_jogador USING HASH (idt_pais);
+-- Índice 2: B-Tree composto com INCLUDE (JOIN jogador + Copa na convocação)
+-- É o JOIN "mesmo jogador e mesma Copa" das Consultas 1, 4, 7 e da Window 03.
+-- A PK da tabela começa por idt_copa, idt_selecao, então esse padrão de busca não a aproveita.
+-- O INCLUDE permite que a consulta leia a seleção direto do índice, sem ir à tabela.
+CREATE INDEX idx_convocacao_jogador_copa
+    ON tb_convocacao (idt_jogador, idt_copa) INCLUDE (idt_selecao);
 
--- ----------------------------------------------------------------------------
--- ÍNDICE 3: B-Tree na tabela de partidas (tb_partida) por Fase e Data
--- Justificativa: As consultas de Window Function (LAG/ROW_NUMBER) e os rankings
--- por etapa do torneio filtram por idt_fase e ordenam cronologicamente por
--- dta_partida. O índice B-Tree composto evita operações de Sort em disco/memória
--- e elimina varreduras sequenciais nas junções com tb_fase.
--- ----------------------------------------------------------------------------
-CREATE INDEX idx_partida_fase_data 
-ON tb_partida USING BTREE (idt_fase, dta_partida ASC);
+-- Índice 3 (novo): B-Tree parcial, só jogadores que marcaram gol
+CREATE INDEX idx_desempenho_gols
+    ON tb_desempenho_jogador_partida (idt_partida)
+    WHERE num_gols_pro > 0;
 
--- Teste 1 (Alvo: idx_desempenho_partida_gols)
+--Para refazer a medição "antes":
+--DROP INDEX idx_desempenho_partida;
+--DROP INDEX idx_convocacao_jogador_copa;
+--DROP INDEX idx_partida_estadio_hash;
+
+ANALYZE;
+
+--Medição A
 EXPLAIN (ANALYZE, BUFFERS)
-SELECT 
-    pt.idt_partida,
-    SUM(d.num_gols_pro) AS total_gols,
-    SUM(d.num_faltas_cometidas) AS total_faltas
+SELECT pt.idt_copa, SUM(d.num_gols_pro) AS gols
 FROM tb_desempenho_jogador_partida d
 INNER JOIN tb_partida pt ON d.idt_partida = pt.idt_partida
-WHERE d.num_gols_pro > 0
-GROUP BY pt.idt_partida;
+WHERE d.idt_partida = 10 
+GROUP BY pt.idt_copa;
 
--- Teste 2 (Alvo: idx_jogador_idt_pais)
-EXPLAIN (ANALYZE, BUFFERS)
-SELECT 
-    p.nme_pais,
-    COUNT(j.idt_jogador) AS total_atletas
-FROM tb_jogador j
-INNER JOIN tb_pais p ON j.idt_pais = p.idt_pais
-WHERE j.idt_pais = 1
-GROUP BY p.nme_pais;
 
--- Teste 3 (Alvo: idx_partida_fase_data)
+--Medição B
 EXPLAIN (ANALYZE, BUFFERS)
-SELECT 
-    idt_partida,
-    dta_partida,
-    vlr_bilheteria
-FROM tb_partida
-WHERE idt_fase = 1
-ORDER BY dta_partida ASC;
+SELECT idt_selecao
+FROM tb_convocacao
+WHERE idt_jogador = 100
+  AND idt_copa = 1;
+
+--Medição C
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT SUM(num_gols_pro) AS gols
+FROM tb_desempenho_jogador_partida
+WHERE num_gols_pro > 0
+  AND idt_partida BETWEEN 1 AND 10;
+
