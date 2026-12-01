@@ -1,5 +1,5 @@
 --SELECT 01:
---Mostra as selecoes que fizeram mais de 10 gols na copa, é agrupado por ano da copa, a seleacao e o pais
+--Mostra um top selecoes que fizeram mais gols nas copas, é agrupado por ano da copa, a seleacao e o pais
 --Então mesmo que a França 2022 e 2026 fizeram mais d e10 gols, vai aparecer duas diferentes por o idt_selecao é diferente
 SELECT 
     co.num_ano AS ano_copa,
@@ -18,9 +18,9 @@ INNER JOIN tb_selecao s ON cv.idt_selecao = s.idt_selecao --puxa a selecao da tb
 INNER JOIN tb_pais p ON s.idt_pais = p.idt_pais --puxa o nme_pais
 INNER JOIN tb_copa co ON pt.idt_copa = co.idt_copa --puxar o ano da copa juntando o idt_copa da partida 
 GROUP BY co.num_ano, s.idt_selecao, p.nme_pais --Agrupado pelos tres para n ter problema com mais de uma copa
-HAVING SUM(d.num_gols_pro) > 10 --puxando quem tem mais de 10 gols só
-ORDER BY co.num_ano, total_gols DESC, total_assistencias DESC; --Ordena pelo ano da copa, e quem tem mais gols e assitencias para quem tem menos
-
+HAVING SUM(d.num_gols_pro) > 0--puxando quem tem mais de 10 gols só
+ORDER BY total_gols DESC, total_assistencias DESC, co.num_ano--Ordena pelo ano da copa, e quem tem mais gols e assitencias para quem tem menos
+LIMIT 10;
 
 
 
