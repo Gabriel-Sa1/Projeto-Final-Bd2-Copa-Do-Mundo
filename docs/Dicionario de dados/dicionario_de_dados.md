@@ -101,7 +101,7 @@ O projeto modela um banco de dados relacional para organizar informações hist�
 | `idt_pais` | `BIGINT` | NOT NULL, FK → tb_pais.idt_pais | País que a seleção representa. |
 | `nme_tecnico` | `VARCHAR(120)` | NOT NULL | Nome do técnico da seleção. |
 | `nme_federacao` | `VARCHAR(150)` | NOT NULL | Nome da federação associada à seleção. |
-| `num_cortes` | `INTEGER` | NOT NULL, DEFAULT 0, CHECK | Quantidade de cortes/dispensas registrada para a seleção; confirmar a regra de negócio. |
+| `num_cortes` | `INTEGER` | NOT NULL, DEFAULT 0, CHECK | Quantidade de cortes/machucados registrada para a seleção. |
 
 ### tb_arbitro
 
@@ -162,8 +162,8 @@ O projeto modela um banco de dados relacional para organizar informações hist�
 |---|---|---|---|
 | `idt_copa` | `BIGINT` | NOT NULL, FK → tb_copa.idt_copa | Edição da Copa do Mundo relacionada ao país-sede. |
 | `idt_pais` | `BIGINT` | NOT NULL, FK → tb_pais.idt_pais | País que sediou a edição. |
-| `vlr_investimento_bilhoes` | `BIGINT` | NOT NULL, CHECK | Valor de investimento registrado, em bilhões, conforme unidade adotada pelo projeto. |
-| `vlr_faturamento_economico` | `BIGINT` | NOT NULL, CHECK | Valor de faturamento econômico registrado, conforme unidade adotada pelo projeto. |
+| `vlr_investimento_bilhoes` | `BIGINT` | NOT NULL, CHECK | Valor de investimento registrado, em bilhões, padronizado em Dólares. |
+| `vlr_faturamento_economico` | `BIGINT` | NOT NULL, CHECK | Valor de faturamento econômico registrado, padronizado em Dólares. |
 
 **Restrição da tabela:** `PRIMARY KEY (idt_copa, idt_pais)`
 
@@ -314,14 +314,7 @@ Segundo os autores, o modelo foi normalizado até a **Terceira Forma Normal (3FN
 
 > As quantidades acima foram contabilizadas a partir dos valores presentes nos comandos `INSERT` do arquivo `02_dml_povoamento.sql`. Elas representam o conteúdo do script enviado, não uma contagem executada diretamente em uma instância ativa do PostgreSQL.
 
-## 8. Pontos que os autores devem confirmar
-
-- **`tb_cidade.qtd_ct`:** o nome não permite determinar com segurança o significado do campo. Confirmar a regra de negócio e atualizar a descrição.
-- **`tb_selecao.num_cortes`:** confirmar se representa cortes/dispensas de jogadores ou outro indicador.
-- **Unidades monetárias:** confirmar a unidade e a moeda dos campos `tb_copa_sede.vlr_investimento_bilhoes`, `tb_copa_sede.vlr_faturamento_economico` e `tb_funcao.vlr_salario`.
-- **Índices:** os índices adicionais criados com `CREATE INDEX` devem ser documentados separadamente, informando tabela, coluna(s) e objetivo. Eles não foram inferidos do script de criação de tabelas analisado.
-
-## 9. Arquivos relacionados
+## 8. Arquivos relacionados
 
 - `Creates table MK01.sql` — definição das tabelas e restrições.
 - `02_dml_povoamento.sql` — inserção dos dados de exemplo/históricos.
